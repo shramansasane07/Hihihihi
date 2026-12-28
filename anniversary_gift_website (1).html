@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You — MyBerry</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display (vintage serif), Caveat (handwritten letter), Special Elite (photobooth typewriter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Special+Elite&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parchment: '#F4EDE1',
+            aged: '#E8DBC5',
+            sepia: '#D2BFA3',
+            kraft: '#B89B78',
+            cocoa: '#7D5C43',
+            espresso: '#462F22',
+            roast: '#2D1D14',
+            film: '#241812',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'serif'],
+            hand: ['"Caveat"', 'cursive'],
+            typewriter: ['"Special Elite"', 'monospace'],
+          },
+          boxShadow: {
+            vintage: '0 22px 55px -16px rgba(45, 29, 20, 0.28), 0 4px 14px -4px rgba(45, 29, 20, 0.14)',
+            strip: '0 18px 40px -10px rgba(36, 24, 18, 0.45)',
+            ticket: '0 25px 60px -12px rgba(45, 29, 20, 0.38)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Vintage aged paper & warm sepia vignette background */
+    body {
+      background-color: #EFE5D4;
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(250, 244, 232, 0.85) 0%, rgba(232, 219, 197, 0.72) 55%, rgba(196, 172, 140, 0.6) 100%);
+      color: #462F22;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Subtle analog film grain overlay across the whole viewport */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.055;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Warm sepia vignette around edges */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      box-shadow: inset 0 0 130px rgba(70, 47, 34, 0.28);
+    }
+
+    /* Base slide container */
+    .slide {
+      display: none;
+      width: 100%;
+    }
+    .slide.active {
+      display: flex;
+    }
+
+    /* ==================== DISTINCT SLIDE TRANSITIONS ==================== */
+
+    /* Slide 1: Gentle warm iris/blur reveal */
+    @keyframes irisReveal {
+      0% { opacity: 0; filter: blur(12px); transform: scale(0.92); }
+      100% { opacity: 1; filter: blur(0px); transform: scale(1); }
+    }
+    .anim-iris {
+      animation: irisReveal 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Slide 2: Unfolding parchment letter */
+    @keyframes parchmentUnfold {
+      0% { opacity: 0; transform: translateY(48px) rotate(-2.5deg) scale(0.94); filter: blur(4px); }
+      65% { opacity: 1; transform: translateY(-6px) rotate(0.4deg) scale(1.01); filter: blur(0); }
+      100% { opacity: 1; transform: translateY(0) rotate(-0.6deg) scale(1); }
+    }
+    .anim-parchment {
+      animation: parchmentUnfold 0.95s cubic-bezier(0.2, 0.85, 0.32, 1) forwards;
+    }
+
+    /* Slide 3: Photobooth strips dropping & developing */
+    @keyframes stripDropLeft {
+      0% { opacity: 0; transform: translateY(-70px) rotate(-6deg); filter: sepia(100%) contrast(0.7) brightness(1.4); }
+      65% { opacity: 1; transform: translateY(8px) rotate(-2.5deg); filter: sepia(35%) contrast(1.02) brightness(1.05); }
+      100% { opacity: 1; transform: translateY(0) rotate(-2deg); filter: sepia(12%) contrast(1) brightness(1); }
+    }
+    @keyframes stripDropRight {
+      0% { opacity: 0; transform: translateY(-90px) rotate(7deg); filter: sepia(100%) contrast(0.7) brightness(1.4); }
+      65% { opacity: 1; transform: translateY(10px) rotate(2.5deg); filter: sepia(35%) contrast(1.02) brightness(1.05); }
+      100% { opacity: 1; transform: translateY(0) rotate(2deg); filter: sepia(12%) contrast(1) brightness(1); }
+    }
+    .strip-left {
+      animation: stripDropLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .strip-right {
+      animation: stripDropRight 1.18s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Camera flash overlay for Slide 3 */
+    @keyframes cameraFlash {
+      0% { opacity: 0; }
+      18% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: cameraFlash 0.85s ease-out forwards;
+    }
+
+    /* Slide 4: Soft curtain zoom-in settle */
+    @keyframes curtainCards {
+      0% { opacity: 0; transform: scale(0.9) translateY(24px); letter-spacing: 0.04em; }
+      100% { opacity: 1; transform: scale(1) translateY(0); letter-spacing: normal; }
+    }
+    .anim-curtain {
+      animation: curtainCards 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Slide 5: Slow dreamy cinema dissolve */
+    @keyframes cinemaDissolve {
+      0% { opacity: 0; filter: blur(10px) sepia(55%) brightness(1.12); transform: scale(1.03); }
+      100% { opacity: 1; filter: blur(0) sepia(10%) brightness(1); transform: scale(1); }
+    }
+    .anim-cinema {
+      animation: cinemaDissolve 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Playful gentle wiggle on Slide 1 greeting */
+    @keyframes softHi {
+      0%, 100% { transform: rotate(-1.2deg) translateY(0); }
+      50% { transform: rotate(1.2deg) translateY(-6px); }
+    }
+    .animate-hi {
+      animation: softHi 3.8s ease-in-out infinite;
+    }
+
+    /* Heart-arrow button gentle pulse */
+    @keyframes heartFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.05); }
+    }
+    .heart-arrow-btn {
+      animation: heartFloat 2.8s ease-in-out infinite;
+      transition: background-color 0.3s ease, transform 0.25s ease, box-shadow 0.3s ease;
+    }
+    .heart-arrow-btn:hover {
+      animation-play-state: paused;
+      transform: scale(1.1) translateX(3px);
+    }
+
+    /* Ambient floating dust motes / hearts */
+    @keyframes moteDrift {
+      0% { transform: translateY(0) translateX(0) scale(0.7); opacity: 0; }
+      20% { opacity: 0.45; }
+      80% { opacity: 0.3; }
+      100% { transform: translateY(-105vh) translateX(28px) scale(1.15); opacity: 0; }
+    }
+    .dust-mote {
+      position: fixed;
+      bottom: -24px;
+      pointer-events: none;
+      z-index: 2;
+      animation: moteDrift linear infinite;
+      color: #A68A6B;
+    }
+
+    /* Aged vintage letter paper styling */
+    .vintage-letter {
+      background-color: #FAF3E6;
+      background-image:
+        linear-gradient(to bottom, transparent 31px, rgba(184, 155, 120, 0.22) 32px),
+        radial-gradient(circle at top left, rgba(210, 191, 163, 0.38), transparent 45%),
+        radial-gradient(circle at bottom right, rgba(184, 155, 120, 0.3), transparent 45%);
+      background-size: 100% 32px, 100% 100%, 100% 100%;
+      box-shadow: 0 22px 50px -15px rgba(45, 29, 20, 0.26), inset 0 0 40px rgba(184, 155, 120, 0.18);
+    }
+
+    /* Photobooth sprocket holes */
+    .sprockets {
+      background-image: radial-gradient(circle, #EFE5D4 2.5px, transparent 3px);
+      background-size: 100% 22px;
+      background-position: center;
+    }
+
+    /* Optional vintage sepia filter for uploaded photos */
+    .photo-sepia {
+      filter: sepia(28%) contrast(1.04) brightness(0.97);
+    }
+
+    /* Modal pop-in */
+    @keyframes ticketPop {
+      0% { opacity: 0; transform: scale(0.75) rotate(-6deg); }
+      70% { opacity: 1; transform: scale(1.04) rotate(1deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    .anim-ticket {
+      animation: ticketPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Confetti heart burst */
+    @keyframes burstOut {
+      0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.25); }
+    }
+    .burst-heart {
+      position: fixed;
+      pointer-events: none;
+      z-index: 80;
+      animation: burstOut 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Edit mode indicator */
+    body.edit-mode .edit-overlay {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
+    body.edit-mode [data-caption-edit] {
+      outline: 1px dashed #B89B78;
+      outline-offset: 2px;
+      cursor: text;
+    }
+
+    /* Subtle custom scrollbar for the letter on small screens */
+    .letter-scroll::-webkit-scrollbar { width: 5px; }
+    .letter-scroll::-webkit-scrollbar-track { background: transparent; }
+    .letter-scroll::-webkit-scrollbar-thumb { background: rgba(125, 92, 67, 0.3); border-radius: 99px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-sepia selection:text-roast">
+
+  <!-- Analog Grain & Sepia Vignette -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Camera Flash Overlay (triggers entering Slide 3) -->
+  <div id="camera-flash" class="fixed inset-0 bg-[#FFF9F0] pointer-events-none opacity-0 z-50"></div>
+
+  <!-- Floating Dust Motes Container -->
+  <div id="motes-container" aria-hidden="true"></div>
+
+  <!-- Discreet Top Controls: Edit Photos Toggle (only minimal & unobtrusive) -->
+  <header class="w-full px-4 sm:px-8 pt-4 pb-1 flex items-center justify-between relative z-30">
+    <div id="top-spacer" class="w-10"></div>
+    <button
+      id="edit-mode-btn"
+      type="button"
+      class="text-[11px] font-typewriter tracking-wider px-3 py-1.5 rounded-full border border-sepia/80 bg-parchment/75 backdrop-blur-sm text-cocoa hover:bg-aged hover:text-espresso transition-all shadow-sm flex items-center gap-1.5 opacity-75 hover:opacity-100"
+      title="Upload your own photos or customize the white lilies picture"
+    >
+      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+      </svg>
+      <span id="edit-mode-label">Edit Photos</span>
+    </button>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-2 sm:py-4 flex items-center justify-center relative z-10">
+
+    <!-- ==================== SLIDE 1: PURE MINIMAL WELCOME ==================== -->
+    <section id="slide-0" class="slide active flex-col items-center justify-center text-center min-h-[70vh] anim-iris">
+      <h1 class="font-hand font-bold text-6xl sm:text-8xl md:text-9xl text-espresso tracking-wide select-none animate-hi drop-shadow-sm">
+        Hhiihihihihihih
+      </h1>
+
+      <!-- Textless Heart + Arrow Button -->
+      <button
+        type="button"
+        onclick="goToSlide(1)"
+        aria-label="Next"
+        class="heart-arrow-btn mt-14 w-16 h-16 rounded-full bg-cocoa hover:bg-espresso text-parchment shadow-vintage flex items-center justify-center border border-kraft/50"
+      >
+        <svg class="w-8 h-8" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Delicate heart -->
+          <path d="M11.5 20.5C11.5 20.5 4 15.6 4 10.6C4 8.05 6.05 6 8.5 6C10.05 6 11.2 6.85 11.5 7.5C11.8 6.85 12.95 6 14.5 6C16.95 6 19 8.05 19 10.6C19 15.6 11.5 20.5 11.5 20.5Z" fill="currentColor" opacity="0.92"/>
+          <!-- Graceful arrow -->
+          <path d="M21 13.5H32M32 13.5L27 8.5M32 13.5L27 18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== SLIDE 2: VINTAGE HANDWRITTEN LETTER ==================== -->
+    <section id="slide-1" class="slide flex-col items-center justify-center w-full max-w-2xl py-2">
+      <div class="relative w-full vintage-letter rounded-md border border-sepia/80 p-6 sm:p-10 md:p-12 pt-10 sm:pt-12 max-h-[68vh] sm:max-h-[72vh] overflow-y-auto letter-scroll">
+        <!-- Decorative Vintage Wax Seal in top-right corner -->
+        <div class="absolute top-4 right-5 w-11 h-11 rounded-full bg-[#8C4A3E] border-2 border-[#6B332A] shadow-md flex items-center justify-center text-parchment/90 rotate-6 select-none" title="Sealed with love">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </div>
+
+        <!-- EXACT USER LETTER (preserved authentically) -->
+        <div class="font-hand text-[22px] sm:text-[25px] text-roast leading-[32px] whitespace-pre-line pr-2">HIHHII MYBERRY,
+
+Okayyy soo firstly i just wanna say that I LOVEEE YOUU AND I MISSS YOUUU SOOO DAMNN MUCH 
+U might think this is a little weird but ya i just really miss u and i really wanna be with you again soo bad 
+ik for a few days even you have been feeling off and ive not really been the best sooo im just veryy sorryy for that cutiee
+Being soo far just always makes me realise how much it matters to be with someone, I wish i could always be there with you for as much time as i can 
+Since it has been a little off i still want you to know that I'm here always with you and ik i might be a little extra sometimes just try to handle that even im just trying to calm down my excitement to meet you.
+I have to say you seriously are the cutest and the best person I've ever met and i wanna be with you always NO ONE IS BETTER THAN YOU FR
+I just miss many of the stuff let it be eating with or watching something with you or making u mad at me for fun I really just miss every bit of it.
+IK how you have been feeling about be lately and even i want u to feel proud about me and I'll make sure of it.
+Ad pleaseeeeee never think i dont care about you, I really really do love u and i care about any inconvenience that u ever face in life soo please just know wtv happens anything if its about me or anything I'm always here to listen to every thought of yours.
+and yesss a crazy lunch date is waiting soo comeback jaldi
+And also one thing ik i didnt do anything for the anniversary but maybe take this as a little cute letter
+SOOO ALL I WANNA SAY IS I LOVEE YOUU ANDD I MISS YOUUUU AND DAMNNN I NEED MY BABY BACK HERE WITH ME.
+(If any grammar mistakes please lmk personally and teach me)🥰🥰😘😘</div>
+      </div>
+
+      <!-- Textless Heart + Arrow Button -->
+      <button
+        type="button"
+        onclick="goToSlide(2)"
+        aria-label="Next"
+        class="heart-arrow-btn mt-6 w-14 h-14 rounded-full bg-cocoa hover:bg-espresso text-parchment shadow-vintage flex items-center justify-center border border-kraft/50"
+      >
+        <svg class="w-7 h-7" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M11.5 20.5C11.5 20.5 4 15.6 4 10.6C4 8.05 6.05 6 8.5 6C10.05 6 11.2 6.85 11.5 7.5C11.8 6.85 12.95 6 14.5 6C16.95 6 19 8.05 19 10.6C19 15.6 11.5 20.5 11.5 20.5Z" fill="currentColor"/>
+          <path d="M21 13.5H32M32 13.5L27 8.5M32 13.5L27 18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== SLIDE 3: VINTAGE PHOTOBOOTH MEMORIES ==================== -->
+    <section id="slide-2" class="slide flex-col items-center justify-center w-full py-2">
+      <div class="w-full flex flex-col items-center mb-4">
+        <span class="font-typewriter text-xs tracking-[0.25em] uppercase text-cocoa/90 mb-1">vintage photobooth</span>
+        <p class="font-hand text-2xl sm:text-3xl text-espresso">little moments of us 🤍</p>
+      </div>
+
+      <!-- Two Classic Photobooth Strips Side by Side -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 w-full max-w-3xl px-2">
+
+        <!-- Strip 1 -->
+        <div class="strip-left relative bg-film p-3 rounded-sm shadow-strip flex items-stretch gap-2 w-full max-w-[230px] border border-roast">
+          <div class="sprockets w-2.5 shrink-0 opacity-75"></div>
+          <div class="flex-1 flex flex-col gap-2.5 py-1">
+            <!-- Photo Frame 0 -->
+            <div class="relative aspect-[4/3] w-full bg-[#3A281E] overflow-hidden cursor-pointer group border border-[#4E3629]" onclick="triggerPhotoUpload(0)">
+              <img id="pb-img-0" src="" alt="Memory 1" class="w-full h-full object-cover photo-sepia hidden" />
+              <div id="pb-ph-0" class="w-full h-full flex flex-col items-center justify-center text-parchment/55 text-[10px] font-typewriter p-2 text-center">
+                <span>+ frame 01</span>
+              </div>
+              <div class="edit-overlay opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute inset-0 bg-roast/60 flex items-center justify-center text-parchment text-[10px] font-typewriter">
+                upload photo
+              </div>
+              <input type="file" id="pb-file-0" accept="image/*" class="hidden" onchange="savePhotoboothImage(event, 0)" />
+            </div>
+
+            <!-- Photo Frame 1 -->
+            <div class="relative aspect-[4/3] w-full bg-[#3A281E] overflow-hidden cursor-pointer group border border-[#4E3629]" onclick="triggerPhotoUpload(1)">
+              <img id="pb-img-1" src="" alt="Memory 2" class="w-full h-full object-cover photo-sepia hidden" />
+              <div id="pb-ph-1" class="w-full h-full flex flex-col items-center justify-center text-parchment/55 text-[10px] font-typewriter p-2 text-center">
+                <span>+ frame 02</span>
+              </div>
+              <div class="edit-overlay opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute inset-0 bg-roast/60 flex items-center justify-center text-parchment text-[10px] font-typewriter">
+                upload photo
+              </div>
+              <input type="file" id="pb-file-1" accept="image/*" class="hidden" onchange="savePhotoboothImage(event, 1)" />
+            </div>
+
+            <!-- Photo Frame 2 -->
+            <div class="relative aspect-[4/3] w-full bg-[#3A281E] overflow-hidden cursor-pointer group border border-[#4E3629]" onclick="triggerPhotoUpload(2)">
+              <img id="pb-img-2" src="" alt="Memory 3" class="w-full h-full object-cover photo-sepia hidden" />
+              <div id="pb-ph-2" class="w-full h-full flex flex-col items-center justify-center text-parchment/55 text-[10px] font-typewriter p-2 text-center">
+                <span>+ frame 03</span>
+              </div>
+              <div class="edit-overlay opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute inset-0 bg-roast/60 flex items-center justify-center text-parchment text-[10px] font-typewriter">
+                upload photo
+              </div>
+              <input type="file" id="pb-file-2" accept="image/*" class="hidden" onchange="savePhotoboothImage(event, 2)" />
+            </div>
+
+            <div class="pt-1 pb-0.5 text-center font-typewriter text-[10px] tracking-widest text-sepia/90" data-caption-edit>
+              my favorite smiles
+            </div>
+          </div>
+          <div class="sprockets w-2.5 shrink-0 opacity-75"></div>
+        </div>
+
+        <!-- Strip 2 -->
+        <div class="strip-right relative bg-film p-3 rounded-sm shadow-strip flex items-stretch gap-2 w-full max-w-[230px] border border-roast sm:mt-8">
+          <div class="sprockets w-2.5 shrink-0 opacity-75"></div>
+          <div class="flex-1 flex flex-col gap-2.5 py-1">
+            <!-- Photo Frame 3 -->
+            <div class="relative aspect-[4/3] w-full bg-[#3A281E] overflow-hidden cursor-pointer group border border-[#4E3629]" onclick="triggerPhotoUpload(3)">
+              <img id="pb-img-3" src="" alt="Memory 4" class="w-full h-full object-cover photo-sepia hidden" />
+              <div id="pb-ph-3" class="w-full h-full flex flex-col items-center justify-center text-parchment/55 text-[10px] font-typewriter p-2 text-center">
+                <span>+ frame 04</span>
+              </div>
+              <div class="edit-overlay opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute inset-0 bg-roast/60 flex items-center justify-center text-parchment text-[10px] font-typewriter">
+                upload photo
+              </div>
+              <input type="file" id="pb-file-3" accept="image/*" class="hidden" onchange="savePhotoboothImage(event, 3)" />
+            </div>
+
+            <!-- Photo Frame 4 -->
+            <div class="relative aspect-[4/3] w-full bg-[#3A281E] overflow-hidden cursor-pointer group border border-[#4E3629]" onclick="triggerPhotoUpload(4)">
+              <img id="pb-img-4" src="" alt="Memory 5" class="w-full h-full object-cover photo-sepia hidden" />
+              <div id="pb-ph-4" class="w-full h-full flex flex-col items-center justify-center text-parchment/55 text-[10px] font-typewriter p-2 text-center">
+                <span>+ frame 05</span>
+              </div>
+              <div class="edit-overlay opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute inset-0 bg-roast/60 flex items-center justify-center text-parchment text-[10px] font-typewriter">
+                upload photo
+              </div>
+              <input type="file" id="pb-file-4" accept="image/*" class="hidden" onchange="savePhotoboothImage(event, 4)" />
+            </div>
+
+            <!-- Photo Frame 5 -->
+            <div class="relative aspect-[4/3] w-full bg-[#3A281E] overflow-hidden cursor-pointer group border border-[#4E3629]" onclick="triggerPhotoUpload(5)">
+              <img id="pb-img-5" src="" alt="Memory 6" class="w-full h-full object-cover photo-sepia hidden" />
+              <div id="pb-ph-5" class="w-full h-full flex flex-col items-center justify-center text-parchment/55 text-[10px] font-typewriter p-2 text-center">
+                <span>+ frame 06</span>
+              </div>
+              <div class="edit-overlay opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute inset-0 bg-roast/60 flex items-center justify-center text-parchment text-[10px] font-typewriter">
+                upload photo
+              </div>
+              <input type="file" id="pb-file-5" accept="image/*" class="hidden" onchange="savePhotoboothImage(event, 5)" />
+            </div>
+
+            <div class="pt-1 pb-0.5 text-center font-typewriter text-[10px] tracking-widest text-sepia/90" data-caption-edit>
+              so many more ahead
+            </div>
+          </div>
+          <div class="sprockets w-2.5 shrink-0 opacity-75"></div>
+        </div>
+
+      </div>
+
+      <!-- Textless Heart + Arrow Button -->
+      <button
+        type="button"
+        onclick="goToSlide(3)"
+        aria-label="Next"
+        class="heart-arrow-btn mt-8 w-14 h-14 rounded-full bg-cocoa hover:bg-espresso text-parchment shadow-vintage flex items-center justify-center border border-kraft/50"
+      >
+        <svg class="w-7 h-7" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M11.5 20.5C11.5 20.5 4 15.6 4 10.6C4 8.05 6.05 6 8.5 6C10.05 6 11.2 6.85 11.5 7.5C11.8 6.85 12.95 6 14.5 6C16.95 6 19 8.05 19 10.6C19 15.6 11.5 20.5 11.5 20.5Z" fill="currentColor"/>
+          <path d="M21 13.5H32M32 13.5L27 8.5M32 13.5L27 18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== SLIDE 4: PICK A COLOUR (DATE REVEAL) ==================== -->
+    <section id="slide-3" class="slide flex-col items-center justify-center text-center w-full max-w-2xl py-4">
+      <h2 class="font-serif italic text-4xl sm:text-5xl text-espresso mb-2">Pick a colour...</h2>
+      <p class="font-typewriter text-xs text-cocoa/85 tracking-wider mb-9">our next date is waiting inside</p>
+
+      <!-- 4 Vintage Mystery Color Cards -->
+      <div class="grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-md px-2">
+        <button
+          type="button"
+          onclick="revealDate('Red', 'Bountys sizzler', '#A3483C', event)"
+          class="group relative aspect-[4/3] rounded-xl bg-[#A3483C] hover:bg-[#8E3B30] text-parchment shadow-vintage border-2 border-parchment/60 transition-all duration-300 hover:-translate-y-1.5 hover:rotate-[-2deg] flex flex-col items-center justify-center gap-2 p-4"
+        >
+          <span class="w-8 h-8 rounded-full border border-parchment/50 bg-parchment/15 flex items-center justify-center text-sm">♥</span>
+          <span class="font-serif text-xl sm:text-2xl tracking-wide">Red</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="revealDate('Blue', 'Weidliwale', '#4F6E82', event)"
+          class="group relative aspect-[4/3] rounded-xl bg-[#4F6E82] hover:bg-[#415C6D] text-parchment shadow-vintage border-2 border-parchment/60 transition-all duration-300 hover:-translate-y-1.5 hover:rotate-[2deg] flex flex-col items-center justify-center gap-2 p-4"
+        >
+          <span class="w-8 h-8 rounded-full border border-parchment/50 bg-parchment/15 flex items-center justify-center text-sm">♥</span>
+          <span class="font-serif text-xl sm:text-2xl tracking-wide">Blue</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="revealDate('Green', 'Guac7', '#5E7458', event)"
+          class="group relative aspect-[4/3] rounded-xl bg-[#5E7458] hover:bg-[#4E6148] text-parchment shadow-vintage border-2 border-parchment/60 transition-all duration-300 hover:-translate-y-1.5 hover:rotate-[1.5deg] flex flex-col items-center justify-center gap-2 p-4"
+        >
+          <span class="w-8 h-8 rounded-full border border-parchment/50 bg-parchment/15 flex items-center justify-center text-sm">♥</span>
+          <span class="font-serif text-xl sm:text-2xl tracking-wide">Green</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="revealDate('Yellow', 'Trampoline', '#C49A45', event)"
+          class="group relative aspect-[4/3] rounded-xl bg-[#C49A45] hover:bg-[#AD8637] text-parchment shadow-vintage border-2 border-parchment/60 transition-all duration-300 hover:-translate-y-1.5 hover:rotate-[-1.5deg] flex flex-col items-center justify-center gap-2 p-4"
+        >
+          <span class="w-8 h-8 rounded-full border border-parchment/50 bg-parchment/15 flex items-center justify-center text-sm">♥</span>
+          <span class="font-serif text-xl sm:text-2xl tracking-wide">Yellow</span>
+        </button>
+      </div>
+
+      <!-- Textless Heart + Arrow Button -->
+      <button
+        type="button"
+        onclick="goToSlide(4)"
+        aria-label="Next"
+        class="heart-arrow-btn mt-10 w-14 h-14 rounded-full bg-cocoa hover:bg-espresso text-parchment shadow-vintage flex items-center justify-center border border-kraft/50"
+      >
+        <svg class="w-7 h-7" viewBox="0 0 36 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M11.5 20.5C11.5 20.5 4 15.6 4 10.6C4 8.05 6.05 6 8.5 6C10.05 6 11.2 6.85 11.5 7.5C11.8 6.85 12.95 6 14.5 6C16.95 6 19 8.05 19 10.6C19 15.6 11.5 20.5 11.5 20.5Z" fill="currentColor"/>
+          <path d="M21 13.5H32M32 13.5L27 8.5M32 13.5L27 18.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ==================== SLIDE 5: REALISTIC WHITE LILIES & I LOVE YOU ==================== -->
+    <section id="slide-4" class="slide flex-col items-center justify-center text-center w-full max-w-xl py-4">
+      <!-- Vintage Arched Polaroid Frame for White Lilies -->
+      <div class="relative bg-[#FAF4E8] p-3.5 pb-6 rounded-t-[160px] rounded-b-lg shadow-vintage border border-sepia/80 max-w-xs sm:max-w-sm w-full">
+        <div class="relative overflow-hidden rounded-t-[146px] rounded-b-md aspect-[4/5] w-full bg-aged flex items-center justify-center cursor-pointer group" onclick="handleLilyClick()">
+          <img
+            id="lily-img"
+            src="https://images.unsplash.com/photo-1588692041276-f9a1c1d8801e?auto=format&fit=crop&w=900&q=85"
+            alt="A serene bouquet of realistic white lilies"
+            class="w-full h-full object-cover photo-sepia transition-transform duration-700 group-hover:scale-105"
+            onerror="this.onerror=null; this.src='https://placehold.co/600x750/EAE0D5/5C4033?text=White+Lilies+%F0%9F%A4%8D';"
+          />
+          <div class="edit-overlay opacity-0 pointer-events-none transition-opacity absolute inset-0 bg-roast/55 flex flex-col items-center justify-center text-parchment font-typewriter text-xs p-4 text-center">
+            <span>click to upload your own<br/>white lilies photo</span>
+          </div>
+          <input type="file" id="lily-file-input" accept="image/*" class="hidden" onchange="saveLilyImage(event)" />
+        </div>
+
+        <h2 class="mt-6 font-serif italic text-4xl sm:text-5xl text-espresso tracking-wide">
+          I love you.
+        </h2>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Vintage Date Ticket Modal (Slide 4) -->
+  <div id="date-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-roast/55 backdrop-blur-[2px]" onclick="closeDateModal(event)">
+    <div id="date-ticket" class="relative w-full max-w-sm bg-[#FAF3E6] border-2 border-dashed border-cocoa rounded-2xl p-7 text-center shadow-ticket anim-ticket">
+      <div id="ticket-swatch" class="mx-auto mb-3 w-10 h-10 rounded-full border-2 border-parchment shadow-sm flex items-center justify-center text-parchment text-sm">
+        ♥
+      </div>
+      <div class="font-typewriter text-[11px] uppercase tracking-[0.25em] text-cocoa mb-2">admit two · our date</div>
+      <h3 id="ticket-place" class="font-serif italic font-semibold text-4xl text-roast my-3">Bountys sizzler</h3>
+      <p id="ticket-color-label" class="font-hand text-2xl text-cocoa mb-6">you picked red — come back jaldi!</p>
+      <button
+        type="button"
+        onclick="forceCloseDateModal()"
+        class="px-6 py-2 rounded-full bg-cocoa hover:bg-espresso text-parchment font-typewriter text-xs tracking-widest transition-colors"
+      >
+        okayyy 🤍
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimal Bottom Bar: Subtle Back Arrow Only -->
+  <footer class="w-full px-6 pb-5 pt-1 flex items-center justify-between relative z-20">
+    <button
+      id="back-btn"
+      type="button"
+      onclick="prevSlide()"
+      aria-label="Back"
+      class="w-10 h-10 rounded-full border border-sepia/80 bg-parchment/70 hover:bg-aged text-cocoa hover:text-espresso flex items-center justify-center transition-all opacity-0 pointer-events-none shadow-sm"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+
+    <!-- Very discreet vintage dots -->
+    <div class="flex items-center gap-2">
+      <span class="dot w-2 h-2 rounded-full bg-cocoa transition-all duration-300"></span>
+      <span class="dot w-1.5 h-1.5 rounded-full bg-sepia transition-all duration-300"></span>
+      <span class="dot w-1.5 h-1.5 rounded-full bg-sepia transition-all duration-300"></span>
+      <span class="dot w-1.5 h-1.5 rounded-full bg-sepia transition-all duration-300"></span>
+      <span class="dot w-1.5 h-1.5 rounded-full bg-sepia transition-all duration-300"></span>
+    </div>
+
+    <div class="w-10"></div>
+  </footer>
+
+  <script>
+    let currentSlide = 0;
+    const totalSlides = 5;
+    let isEditMode = false;
+
+    const slideAnimClasses = [
+      'anim-iris',       // Slide 1
+      'anim-parchment',  // Slide 2
+      '',                // Slide 3 (strips have their own drop + flash)
+      'anim-curtain',    // Slide 4
+      'anim-cinema',     // Slide 5
+    ];
+
+    // Navigate between slides with distinct cinematic transitions
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+
+      const prevEl = document.getElementById(`slide-${currentSlide}`);
+      const nextEl = document.getElementById(`slide-${index}`);
+
+      if (prevEl) {
+        prevEl.classList.remove('active', 'anim-iris', 'anim-parchment', 'anim-curtain', 'anim-cinema');
+      }
+
+      currentSlide = index;
+
+      // Trigger camera flash when entering the photobooth slide!
+      if (index === 2) {
+        const flash = document.getElementById('camera-flash');
+        flash.classList.remove('flash-active');
+        void flash.offsetWidth; // reflow to restart animation
+        flash.classList.add('flash-active');
+      }
+
+      // Show next slide and restart its unique animation
+      nextEl.classList.add('active');
+      const animClass = slideAnimClasses[index];
+      if (animClass) {
+        nextEl.classList.remove(animClass);
+        void nextEl.offsetWidth;
+        nextEl.classList.add(animClass);
+      }
+
+      // Scroll letter back to top when opening Slide 2
+      if (index === 1) {
+        const letterBox = nextEl.querySelector('.letter-scroll');
+        if (letterBox) letterBox.scrollTop = 0;
+      }
+
+      updateFooter();
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) goToSlide(currentSlide - 1);
+    }
+
+    function updateFooter() {
+      const backBtn = document.getElementById('back-btn');
+      if (currentSlide === 0) {
+        backBtn.classList.add('opacity-0', 'pointer-events-none');
+      } else {
+        backBtn.classList.remove('opacity-0', 'pointer-events-none');
+      }
+
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, i) => {
+        if (i === currentSlide) {
+          dot.className = 'dot w-4 h-1.5 rounded-full bg-cocoa transition-all duration-300';
+        } else {
+          dot.className = 'dot w-1.5 h-1.5 rounded-full bg-sepia transition-all duration-300';
+        }
+      });
+    }
+
+    // Edit Mode Toggle (for uploading photos & editing photobooth captions)
+    const editBtn = document.getElementById('edit-mode-btn');
+    const editLabel = document.getElementById('edit-mode-label');
+
+    editBtn.addEventListener('click', () => {
+      isEditMode = !isEditMode;
+      document.body.classList.toggle('edit-mode', isEditMode);
+      editLabel.textContent = isEditMode ? 'Done' : 'Edit Photos';
+      editBtn.classList.toggle('bg-cocoa', isEditMode);
+      editBtn.classList.toggle('text-parchment', isEditMode);
+
+      document.querySelectorAll('[data-caption-edit]').forEach(el => {
+        el.setAttribute('contenteditable', isEditMode ? 'true' : 'false');
+      });
+    });
+
+    // Photobooth photo upload + localStorage persistence
+    function triggerPhotoUpload(idx) {
+      document.getElementById(`pb-file-${idx}`).click();
+    }
+
+    function savePhotoboothImage(event, idx) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        applyPhotoboothImage(idx, dataUrl);
+        try {
+          localStorage.setItem(`pb_photo_${idx}`, dataUrl);
+        } catch (err) {
+          // Ignore storage quota errors for very large photos
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyPhotoboothImage(idx, src) {
+      const img = document.getElementById(`pb-img-${idx}`);
+      const ph = document.getElementById(`pb-ph-${idx}`);
+      if (img && ph) {
+        img.src = src;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      }
+    }
+
+    // White lilies custom upload on Slide 5
+    function handleLilyClick() {
+      if (isEditMode) {
+        document.getElementById('lily-file-input').click();
+      }
+    }
+
+    function saveLilyImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        document.getElementById('lily-img').src = dataUrl;
+        try {
+          localStorage.setItem('lily_photo_custom', dataUrl);
+        } catch (err) {}
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Slide 4: Pick a Colour Date Reveal Modal + Heart Burst
+    function revealDate(colorName, placeName, hexColor, evt) {
+      spawnHeartBurst(evt.clientX, evt.clientY, hexColor);
+
+      const modal = document.getElementById('date-modal');
+      const ticket = document.getElementById('date-ticket');
+      const swatch = document.getElementById('ticket-swatch');
+      document.getElementById('ticket-place').textContent = placeName;
+      document.getElementById('ticket-color-label').textContent = `you picked ${colorName.toLowerCase()} — come back jaldi!`;
+      swatch.style.backgroundColor = hexColor;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      ticket.classList.remove('anim-ticket');
+      void ticket.offsetWidth;
+      ticket.classList.add('anim-ticket');
+    }
+
+    function closeDateModal(e) {
+      if (e.target.id === 'date-modal') forceCloseDateModal();
+    }
+
+    function forceCloseDateModal() {
+      const modal = document.getElementById('date-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function spawnHeartBurst(x, y, color) {
+      for (let i = 0; i < 12; i++) {
+        const h = document.createElement('span');
+        h.className = 'burst-heart';
+        h.textContent = i % 2 === 0 ? '♥' : '✦';
+        h.style.left = `${x}px`;
+        h.style.top = `${y}px`;
+        h.style.color = i % 3 === 0 ? '#FAF3E6' : color;
+        h.style.fontSize = `${12 + Math.random() * 12}px`;
+        const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.4;
+        const dist = 55 + Math.random() * 75;
+        h.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        h.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(h);
+        setTimeout(() => h.remove(), 950);
+      }
+    }
+
+    // Create subtle ambient dust motes
+    function createDustMotes() {
+      const container = document.getElementById('motes-container');
+      const glyphs = ['·', '✦', '♡', '·'];
+      for (let i = 0; i < 18; i++) {
+        const el = document.createElement('span');
+        el.className = 'dust-mote';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.left = `${Math.random() * 100}vw`;
+        el.style.fontSize = `${10 + Math.random() * 12}px`;
+        el.style.animationDuration = `${13 + Math.random() * 15}s`;
+        el.style.animationDelay = `${Math.random() * 12}s`;
+        container.appendChild(el);
+      }
+    }
+
+    // Load any saved photos & initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      createDustMotes();
+      updateFooter();
+
+      for (let i = 0; i < 6; i++) {
+        try {
+          const saved = localStorage.getItem(`pb_photo_${i}`);
+          if (saved) applyPhotoboothImage(i, saved);
+        } catch (err) {}
+      }
+
+      try {
+        const savedLily = localStorage.getItem('lily_photo_custom');
+        if (savedLily) document.getElementById('lily-img').src = savedLily;
+      } catch (err) {}
+    });
+  </script>
+</body>
+</html>
